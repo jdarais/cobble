@@ -6,7 +6,7 @@
 use std::cmp;
 use std::env::set_current_dir;
 use std::io::Write;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use cobble::calc_artifacts::calculate_artifacts;
@@ -59,20 +59,18 @@ pub fn run_command(input: RunCommandInput) -> anyhow::Result<()> {
     )
 }
 
-fn run_init_task<P, IO>(
-    cwd: P,
+fn run_init_task<IO>(
     config: &WorkspaceConfig,
     init_config: &WorkspaceInit,
     pio: &IO,
 ) -> anyhow::Result<()>
 where
-    P: AsRef<Path>,
     IO: ProcessIO,
 {
     let mut out = pio.out();
     let _ = writeln!(&mut out, "# Running Init Task #");
     let run_res = run(
-        cwd.as_ref().join(init_config.workspace_dir.as_path()),
+        config.workspace_dir.join(init_config.workspace_dir.as_path()),
         vec![init_config.task.clone()],
         config.vars.clone(),
         config.force_run_tasks,
@@ -86,8 +84,7 @@ where
     run_res
 }
 
-pub fn run_init_task_if_defined<P: AsRef<Path>>(
-    cwd: P,
+pub fn run_init_task_if_defined(
     config: &WorkspaceConfig,
 ) -> anyhow::Result<()> {
     match &config.init {
@@ -97,11 +94,11 @@ pub fn run_init_task_if_defined<P: AsRef<Path>>(
 
             match output_condition {
                 TaskOutputCondition::Always => {
-                    run_init_task(cwd, config, init_workspace, &StandardIO)
+                    run_init_task(config, init_workspace, &StandardIO)
                 }
                 TaskOutputCondition::OnFail => {
                     let mut io_buffer = IOBuffer::new();
-                    let run_res = run_init_task(cwd, config, init_workspace, &io_buffer);
+                    let run_res = run_init_task(config, init_workspace, &io_buffer);
 
                     if let Err(_) = run_res {
                         let _ = io_buffer.flush();
@@ -110,7 +107,7 @@ pub fn run_init_task_if_defined<P: AsRef<Path>>(
                 }
                 TaskOutputCondition::Never => {
                     let io_buffer = IOBuffer::new();
-                    run_init_task(cwd, config, init_workspace, &io_buffer)
+                    run_init_task(config, init_workspace, &io_buffer)
                 }
             }
         }
@@ -140,7 +137,7 @@ pub fn run<IO: ProcessIO>(
     };
     let config = Arc::new(get_workspace_config(cwd.as_path(), &ws_config_args)?);
 
-    run_init_task_if_defined(&cwd, &config)?;
+    run_init_task_if_defined(&config)?;
 
     set_current_dir(&config.workspace_dir)
         .expect("found the workspace directory, so we should be able to set that as the cwd");

@@ -60,6 +60,8 @@ pub fn path_relative_to_workspace_dir(
         .map_err(|_e| NameResolutionError::PathNotInWorkspace(path.to_string_lossy().to_string()))
 }
 
+/// Converts a project path to a project name.  "." and ".." path segments are materialized so that no such segements end
+/// up in the returned path.  The provided "project_path" arg must be relative to the workspace root.
 pub fn project_path_to_project_name(project_path: &Path) -> Result<String, NameResolutionError> {
     let mut project_name_components: Vec<String> = vec![String::from("")];
     for c in project_path.components() {
@@ -85,7 +87,7 @@ pub fn project_path_to_project_name(project_path: &Path) -> Result<String, NameR
     }
 
     let project_name = match project_name_components.len() {
-        0 | 1 => String::from(""),
+        0 | 1 => String::from("/"),
         _ => project_name_components.join("/"),
     };
     Ok(project_name)

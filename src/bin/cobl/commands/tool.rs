@@ -40,7 +40,7 @@ pub fn check_tool_command(input: CheckToolInput) -> anyhow::Result<()> {
     };
     let config = Arc::new(get_workspace_config(cwd.as_path(), &ws_config_args)?);
 
-    run_init_task_if_defined(&cwd, &config)?;
+    run_init_task_if_defined(&config)?;
 
     set_current_dir(&config.workspace_dir)
         .expect("found the workspace directory, so we should be able to set that as the cwd");

@@ -25,7 +25,7 @@ pub struct ListCommandInput {
 pub fn list_command(input: ListCommandInput) -> anyhow::Result<()> {
     let config = get_workspace_config(input.cwd.as_path(), &Default::default()).unwrap();
 
-    run_init_task_if_defined(&input.cwd, &config)?;
+    run_init_task_if_defined(&config)?;
 
     set_current_dir(&config.workspace_dir)
         .expect("found the workspace directory, so we should be able to set that as the cwd");
