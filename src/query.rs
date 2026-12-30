@@ -45,7 +45,9 @@ where
 
     let mut query_patterns: Vec<WildMatch> = Vec::new(); // task_queries.map(WildMatch::new).collect();
     let mut project_prefix = project_name.to_owned();
-    project_prefix.push('/');
+    if project_name.len() > 1 {
+        project_prefix.push('/');
+    }
 
     // Find all direct name matches, and defer patterns for a separate search loop
     for query in task_queries {
@@ -106,7 +108,9 @@ where
 
     let query_patterns: Vec<WildMatch> = env_queries.map(WildMatch::new).collect();
     let mut project_prefix = project_name.to_owned();
-    project_prefix.push('/');
+    if project_name.len() > 1 {
+        project_prefix.push('/');
+    }
 
     for env_name in workspace.build_envs.keys() {
         for query_pattern in &query_patterns {
@@ -152,6 +156,28 @@ mod tests {
             tools: BTreeMap::new(),
             file_providers: BTreeMap::new(),
         }
+    }
+
+    #[test]
+    fn test_match_full_task_name_from_root() {
+        let ws = create_minimal_workspace();
+
+        let matches =
+            find_tasks_for_query(&ws, "/", vec!["/project2/task1"].into_iter(), true).unwrap();
+
+        assert_eq!(matches.len(), 1);
+        assert_eq!(matches[0].as_ref(), "/project2/task1");
+    }
+
+    #[test]
+    fn test_match_relative_task_name_from_root() {
+        let ws = create_minimal_workspace();
+
+        let matches =
+            find_tasks_for_query(&ws, "/", vec!["project2/task1"].into_iter(), true).unwrap();
+
+        assert_eq!(matches.len(), 1);
+        assert_eq!(matches[0].as_ref(), "/project2/task1");
     }
 
     #[test]

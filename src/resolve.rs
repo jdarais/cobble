@@ -61,14 +61,15 @@ pub fn path_relative_to_workspace_dir(
 }
 
 /// Converts a project path to a project name.  "." and ".." path segments are materialized so that no such segements end
-/// up in the returned path.  The provided "project_path" arg must be relative to the workspace root.
+/// up in the returned path.  The provided "project_path" arg must be relative to the workspace root.  The returned project
+/// name contains the leading "/"
 pub fn project_path_to_project_name(project_path: &Path) -> Result<String, NameResolutionError> {
     let mut project_name_components: Vec<String> = vec![String::from("")];
     for c in project_path.components() {
         match c {
             Component::CurDir => { /* do nothing */ }
             Component::ParentDir => {
-                if project_name_components.len() > 0 {
+                if project_name_components.len() > 1 {
                     project_name_components.pop();
                 }
             }
@@ -463,5 +464,45 @@ mod tests {
             resolved_path.as_ref(),
             format!("path{sep}in{sep}other{sep}dir").as_str()
         );
+    }
+
+    #[test]
+    fn test_project_path_to_project_name_root_project_cur_dir() -> anyhow::Result<()> {
+        let project_path = PathBuf::from(".");
+        let project_name = project_path_to_project_name(&project_path)?;
+        assert_eq!(&project_name, "/");
+        Ok(())
+    }
+
+    #[test]
+    fn test_project_path_to_project_name_root_project_empty_path() -> anyhow::Result<()> {
+        let project_path = PathBuf::from("");
+        let project_name = project_path_to_project_name(&project_path)?;
+        assert_eq!(&project_name, "/");
+        Ok(())
+    }
+
+    #[test]
+    fn test_project_path_to_project_name_project_path() -> anyhow::Result<()> {
+        let project_path = PathBuf::from("project1");
+        let project_name = project_path_to_project_name(&project_path)?;
+        assert_eq!(&project_name, "/project1");
+        Ok(())
+    }
+
+    #[test]
+    fn test_project_path_to_project_name_parent_path() -> anyhow::Result<()> {
+        let project_path = PathBuf::from("project1/..");
+        let project_name = project_path_to_project_name(&project_path)?;
+        assert_eq!(&project_name, "/");
+        Ok(())
+    }
+
+    #[test]
+    fn test_project_path_to_project_name_sibling_path() -> anyhow::Result<()> {
+        let project_path = PathBuf::from("project1/../project2");
+        let project_name = project_path_to_project_name(&project_path)?;
+        assert_eq!(&project_name, "/project2");
+        Ok(())
     }
 }
